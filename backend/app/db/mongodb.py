@@ -38,7 +38,7 @@ async def connect_to_mongo():
             serverSelectionTimeoutMS=5000
         )
         await client.admin.command("ping")
-	logger.info("MongoDB ping successful")
+        logger.info("MongoDB ping successful")
         db_manager.client = client
         db_manager.db = client[settings.DB_NAME]
         await ensure_indexes(db_manager.db)
