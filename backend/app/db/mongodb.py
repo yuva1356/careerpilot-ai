@@ -45,6 +45,9 @@ async def ensure_indexes(db: AsyncIOMotorDatabase):
 
 
 async def connect_to_mongo():
+    logger.info("MongoDB connection function started")
+    logger.info("Environment: %s", settings.ENVIRONMENT)
+    logger.info("Debug mode: %s", settings.DEBUG)
     client: Optional[AsyncIOMotorClient] = None
 
     try:
