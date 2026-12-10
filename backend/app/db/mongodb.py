@@ -28,8 +28,10 @@ async def ensure_indexes(db: AsyncIOMotorDatabase):
         await db.resume_analyses.create_index([("user_id", 1), ("created_at", -1)])
         await db.assessment_attempts.create_index([("user_id", 1), ("created_at", -1)])
     except Exception as e:
-        logger.warning(f"Failed to create MongoDB indexes: {e}")
-
+        logger.warning(
+    "MongoDB connection failed: %s",
+    type(e).__name__
+)
 
 async def connect_to_mongo():
     client: Optional[AsyncIOMotorClient] = None
