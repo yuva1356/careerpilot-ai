@@ -233,11 +233,14 @@ class CompanyService:
     ) -> List[Dict[str, Any]]:
         db = get_database()
         student_skills: List[str] = []
+        student_skill_map: Dict[str, str] = {}
         targeted: List[str] = []
+        prof_rank = {"beginner": 1, "intermediate": 2, "advanced": 3}
 
         if user is not None:
             prof = await profile_service.get_or_create_profile(user)
             student_skills = [s.name for s in prof.skills]
+            student_skill_map = {s.name.lower(): s.proficiency for s in prof.skills}
             targeted = [t.lower() for t in prof.target_companies]
 
         if db is not None:
@@ -256,15 +259,37 @@ class CompanyService:
         results = []
         student_set = {s.lower() for s in student_skills}
         for d in docs:
-            req_skills = d.get("required_skills", [])
-            matched_cnt = sum(1 for r in req_skills if r["name"].lower() in student_set) if user is not None else 0
+            raw_req_skills = d.get("required_skills", [])
+            req_skills = []
+            matched_cnt = 0
+            for r in raw_req_skills:
+                r_name = r.get("name") or r.get("skill_name") or ""
+                r_prof = r.get("proficiency") or r.get("minimum_proficiency") or "intermediate"
+                s_level = student_skill_map.get(r_name.lower()) if user is not None else None
+                if s_level is None:
+                    s_status = "missing"
+                elif prof_rank.get(s_level, 0) >= prof_rank.get(r_prof, 2):
+                    s_status = "matched"
+                    matched_cnt += 1
+                else:
+                    s_status = "needs_upgrade"
+                req_skills.append({
+                    "name": r_name,
+                    "skill_name": r_name,
+                    "category": r.get("category", "Core CS"),
+                    "proficiency": r_prof,
+                    "minimum_proficiency": r_prof,
+                    "student_level": s_level,
+                    "student_status": s_status,
+                })
             missing_cnt = max(0, len(req_skills) - matched_cnt) if user is not None else len(req_skills)
             hiring_rounds = d.get("hiring_rounds", [])
+            tech_keywords = ("tech", "code", "coding", "oa", "online assessment", "dsa", "system", "design", "architecture", "programming", "nqt", "aptitude", "output")
             hiring_process = d.get("hiring_process") or [
                 {
                     "round_number": idx + 1,
                     "title": r_title,
-                    "stage_type": "Technical" if "tech" in r_title.lower() or "code" in r_title.lower() or "oa" in r_title.lower() else "Behavioral / HR",
+                    "stage_type": "Technical" if any(k in r_title.lower() for k in tech_keywords) else "Behavioral / HR",
                     "description": f"Evaluation stage focusing on {r_title} calibrated for {d['name']}.",
                 }
                 for idx, r_title in enumerate(hiring_rounds)

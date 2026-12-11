@@ -80,7 +80,10 @@ export const LoginPage = () => {
               leftIcon={<Mail className="w-4 h-4" />}
               placeholder="student@college.edu"
               value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              onChange={(e) => {
+                setFormData({ ...formData, email: e.target.value });
+                if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
+              }}
               error={errors.email}
             />
 
@@ -91,7 +94,10 @@ export const LoginPage = () => {
               leftIcon={<Lock className="w-4 h-4" />}
               placeholder="••••••••"
               value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              onChange={(e) => {
+                setFormData({ ...formData, password: e.target.value });
+                if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
+              }}
               error={errors.password}
             />
 
