@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from typing import Dict, Any
 from bson import ObjectId
+import httpx
 from fastapi import HTTPException, status
 
 from app.core.config import settings
@@ -35,13 +36,77 @@ def _send_smtp_email_sync(to_email: str, subject: str, body: str) -> bool:
         msg["From"] = settings.EMAILS_FROM_EMAIL or settings.SMTP_USER
         msg["To"] = to_email
         msg.set_content(body)
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as server:
-            server.starttls()
-            server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-            server.send_message(msg)
+        if int(settings.SMTP_PORT) == 465:
+            with smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as server:
+                server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as server:
+                server.starttls()
+                server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+                server.send_message(msg)
         return True
     except Exception as e:
-        logger.warning(f"Failed to send email to {to_email}: {e}")
+        logger.error("SMTP failed to send email to %s: %s", to_email, e)
+        return False
+
+
+async def _send_brevo_email(to_email: str, subject: str, body: str) -> bool:
+    if not settings.BREVO_API_KEY:
+        return False
+    sender_email = settings.EMAILS_FROM_EMAIL or settings.SMTP_USER
+    if not sender_email or sender_email == "noreply@careerpilot.ai":
+        logger.warning("BREVO_API_KEY is set but EMAILS_FROM_EMAIL is not configured to a verified sender.")
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={
+                    "api-key": settings.BREVO_API_KEY,
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+                json={
+                    "sender": {"name": settings.EMAILS_FROM_NAME, "email": sender_email},
+                    "to": [{"email": to_email}],
+                    "subject": subject,
+                    "textContent": body,
+                },
+            )
+        if 200 <= resp.status_code < 300:
+            return True
+        logger.error("Brevo API failed (%s) for %s: %s", resp.status_code, to_email, resp.text)
+        return False
+    except Exception as e:
+        logger.error("Brevo API exception for %s: %s", to_email, e)
+        return False
+
+
+async def _send_resend_email(to_email: str, subject: str, body: str) -> bool:
+    if not settings.RESEND_API_KEY:
+        return False
+    sender_email = settings.EMAILS_FROM_EMAIL or "onboarding@resend.dev"
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(
+                "https://api.resend.com/emails",
+                headers={
+                    "Authorization": f"Bearer {settings.RESEND_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "from": f"{settings.EMAILS_FROM_NAME} <{sender_email}>",
+                    "to": [to_email],
+                    "subject": subject,
+                    "text": body,
+                },
+            )
+        if 200 <= resp.status_code < 300:
+            return True
+        logger.error("Resend API failed (%s) for %s: %s", resp.status_code, to_email, resp.text)
+        return False
+    except Exception as e:
+        logger.error("Resend API exception for %s: %s", to_email, e)
         return False
 
 
@@ -58,7 +123,7 @@ class AuthService:
             created_at=doc.get("created_at"),
         )
 
-    async def _dispatch_otp(self, email: str, otp: str, purpose: str):
+    async def _dispatch_otp(self, email: str, otp: str, purpose: str) -> bool:
         subject = (
             "CareerPilot AI — Verify Your Email"
             if purpose == "email_verification"
@@ -69,7 +134,15 @@ class AuthService:
             f"This code expires in {settings.OTP_EXPIRE_MINUTES} minutes.\n\n"
             f"Best regards,\nCareerPilot AI Team"
         )
-        await asyncio.to_thread(_send_smtp_email_sync, email, subject, body)
+        if settings.BREVO_API_KEY and await _send_brevo_email(email, subject, body):
+            return True
+        if settings.RESEND_API_KEY and await _send_resend_email(email, subject, body):
+            return True
+        if settings.SMTP_USER and settings.SMTP_PASSWORD:
+            if await asyncio.to_thread(_send_smtp_email_sync, email, subject, body):
+                return True
+        logger.warning("No email provider succeeded for %s (purpose=%s)", email, purpose)
+        return False
 
     async def register(self, payload: UserCreate) -> Dict[str, Any]:
         db = get_database()
@@ -127,7 +200,12 @@ class AuthService:
             "created_at": now,
         })
 
-        await self._dispatch_otp(email, otp, "email_verification")
+        sent = await self._dispatch_otp(email, otp, "email_verification")
+        if not sent and not settings.DEBUG:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Unable to send verification email right now. Please try again later.",
+            )
 
         response: Dict[str, Any] = {
             "message": "Registration successful. Please verify the 6-digit OTP sent to your email.",
@@ -197,7 +275,12 @@ class AuthService:
             "created_at": now,
         })
 
-        await self._dispatch_otp(email, otp, payload.purpose)
+        sent = await self._dispatch_otp(email, otp, payload.purpose)
+        if not sent and not settings.DEBUG:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Unable to send verification email right now. Please try again later.",
+            )
         res: Dict[str, Any] = {"message": "Verification code resent."}
         if settings.DEBUG:
             res["dev_otp"] = otp

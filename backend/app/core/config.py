@@ -50,11 +50,14 @@ class Settings(BaseSettings):
         return v
 
     # Email / OTP
+    BREVO_API_KEY: str = ""
+    RESEND_API_KEY: str = ""
     SMTP_HOST: str = "smtp.gmail.com"
     SMTP_PORT: int = 587
     SMTP_USER: str = ""
     SMTP_PASSWORD: str = ""
     EMAILS_FROM_EMAIL: str = "noreply@careerpilot.ai"
+    EMAILS_FROM_NAME: str = "CareerPilot AI"
     OTP_EXPIRE_MINUTES: int = 10
 
     # AI / LLM Integration (Google Gemini - Free Tier from Google AI Studio)

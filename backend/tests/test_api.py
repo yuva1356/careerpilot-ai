@@ -604,5 +604,59 @@ async def test_resume_analyzer_gemini_and_fallback(setup_mock_db, monkeypatch):
         assert data["key_recommendations"] == ["Add Docker and SQL metrics to project bullets."]
 
 
+@pytest.mark.asyncio
+async def test_otp_email_delivery_production_behavior(setup_mock_db, monkeypatch):
+    import httpx
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "DEBUG", False)
+    monkeypatch.setattr(settings, "BREVO_API_KEY", "")
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "")
+    monkeypatch.setattr(settings, "SMTP_USER", "")
+    monkeypatch.setattr(settings, "SMTP_PASSWORD", "")
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        # 1. Production with no working email provider -> 503 instead of silent failure
+        fail_res = await ac.post("/api/v1/auth/register", json={
+            "full_name": "Prod Student",
+            "email": "prod_fail@example.com",
+            "password": "Password123",
+            "role": "student",
+        })
+        assert fail_res.status_code == 503
+
+        # 2. Production with Brevo HTTPS API -> 200 and no dev_otp leaked
+        monkeypatch.setattr(settings, "BREVO_API_KEY", "fake-brevo-key")
+        monkeypatch.setattr(settings, "EMAILS_FROM_EMAIL", "acareerpilot@gmail.com")
+        captured = []
+
+        class MockBrevoResp:
+            status_code = 201
+            text = '{"messageId":"123"}'
+
+        orig_post = httpx.AsyncClient.post
+
+        async def mock_brevo_post(self, url, *args, headers=None, json=None, **kwargs):
+            if str(url).startswith("https://api.brevo.com"):
+                captured.append({"headers": headers or {}, "json": json or {}})
+                return MockBrevoResp()
+            return await orig_post(self, url, *args, headers=headers, json=json, **kwargs)
+
+        monkeypatch.setattr(httpx.AsyncClient, "post", mock_brevo_post)
+
+        ok_res = await ac.post("/api/v1/auth/register", json={
+            "full_name": "Prod Student",
+            "email": "prod_ok@example.com",
+            "password": "Password123",
+            "role": "student",
+        })
+        assert ok_res.status_code == 200
+        assert "dev_otp" not in ok_res.json()
+        assert len(captured) == 1
+        assert captured[0]["headers"]["api-key"] == "fake-brevo-key"
+        assert captured[0]["json"]["to"][0]["email"] == "prod_ok@example.com"
+
+
 
 
