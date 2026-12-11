@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Compass, Menu, X, ArrowRight, User, LogOut, LayoutDashboard, Settings } from 'lucide-react';
+import { Compass, Menu, X, ArrowRight, User, LogOut, LayoutDashboard, Settings, ChevronDown } from 'lucide-react';
 import { ThemeToggle } from '../common/ThemeToggle';
 import { Button } from '../common/Button';
 import { NotificationDropdown } from '../notifications/NotificationDropdown';
@@ -8,20 +8,37 @@ import { useAuth } from '../../context/AuthContext';
 
 export const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const moreRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
 
-  const navLinks = [
-    { label: 'Explore Companies', path: '/companies' },
+  const primaryLinks = [
+    { label: 'Companies', path: '/companies' },
     { label: 'Skill Gap', path: '/skill-gap' },
     { label: 'Roadmaps', path: '/roadmaps' },
     { label: 'Assessments', path: '/assessments' },
-    { label: 'Readiness', path: '/readiness' },
-    { label: 'Resume Analyzer', path: '/resumes' },
     { label: 'AI Coach', path: '/coach' },
-    { label: 'Badges', path: '/achievements' },
   ];
+
+  const secondaryLinks = [
+    { label: 'Readiness Score', path: '/readiness' },
+    { label: 'Resume Analyzer', path: '/resumes' },
+    { label: 'Badges & Streaks', path: '/achievements' },
+  ];
+
+  const navLinks = [...primaryLinks, ...secondaryLinks];
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (moreRef.current && !moreRef.current.contains(e.target)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
 
   const isActive = (path) => location.pathname === path;
@@ -48,7 +65,7 @@ export const Navbar = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-1">
-            {navLinks.map((link) => (
+            {primaryLinks.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
@@ -61,6 +78,40 @@ export const Navbar = () => {
                 {link.label}
               </Link>
             ))}
+
+            <div className="relative" ref={moreRef}>
+              <button
+                type="button"
+                onClick={() => setMoreMenuOpen((prev) => !prev)}
+                className={`px-3 py-1.5 text-sm font-medium rounded-lg flex items-center gap-1 transition-colors duration-150 ${
+                  secondaryLinks.some((l) => isActive(l.path))
+                    ? 'text-teal-600 dark:text-teal-400 bg-teal-50/60 dark:bg-teal-950/30'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <span>More</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {moreMenuOpen && (
+                <div className="absolute left-0 mt-1.5 w-48 rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card shadow-lg py-1.5 z-50">
+                  {secondaryLinks.map((link) => (
+                    <Link
+                      key={link.path}
+                      to={link.path}
+                      onClick={() => setMoreMenuOpen(false)}
+                      className={`block px-3.5 py-2 text-sm font-medium transition-colors ${
+                        isActive(link.path)
+                          ? 'text-teal-600 dark:text-teal-400 bg-teal-50/60 dark:bg-teal-950/30'
+                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
 
           {/* Right Action Icons & Dynamic Auth State */}

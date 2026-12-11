@@ -104,6 +104,102 @@ DEFAULT_COMPANIES: List[Dict[str, Any]] = [
         ],
         "hiring_rounds": ["TCS NQT", "Technical Interview", "HR Interview"],
     },
+    {
+        "slug": "uber",
+        "name": "Uber",
+        "tier": "Tier 1",
+        "industry": "Mobility & Distributed Systems",
+        "location": "Bangalore / Hyderabad",
+        "ctc_range": "34 - 56 LPA",
+        "description": "Real-time mobility and delivery platform known for high-scale distributed systems, geo-indexing, and algorithmic interviews.",
+        "required_skills": [
+            {"name": "Data Structures & Algorithms", "category": "Core CS", "proficiency": "advanced"},
+            {"name": "System Design", "category": "System Design", "proficiency": "advanced"},
+            {"name": "Microservices", "category": "System Design", "proficiency": "intermediate"},
+            {"name": "SQL", "category": "Database", "proficiency": "intermediate"},
+        ],
+        "hiring_rounds": ["CodeSignal OA", "DSA Round", "Architecture & Concurrency", "Hiring Manager"],
+    },
+    {
+        "slug": "adobe",
+        "name": "Adobe",
+        "tier": "Tier 1",
+        "industry": "Creative Cloud & SaaS",
+        "location": "Noida / Bangalore",
+        "ctc_range": "24 - 42 LPA",
+        "description": "Digital media and cloud software leader focusing on C++/Java/Web engineering, OS fundamentals, and clean problem solving.",
+        "required_skills": [
+            {"name": "Data Structures & Algorithms", "category": "Core CS", "proficiency": "intermediate"},
+            {"name": "C++", "category": "Programming", "proficiency": "intermediate"},
+            {"name": "Operating Systems", "category": "Core CS", "proficiency": "intermediate"},
+            {"name": "OOP", "category": "Core CS", "proficiency": "intermediate"},
+        ],
+        "hiring_rounds": ["Online Assessment", "Technical Round 1", "Technical Round 2", "Director / HR"],
+    },
+    {
+        "slug": "flipkart",
+        "name": "Flipkart",
+        "tier": "Tier 1",
+        "industry": "E-Commerce",
+        "location": "Bangalore",
+        "ctc_range": "26 - 40 LPA",
+        "description": "India's leading e-commerce marketplace featuring practical machine-coding rounds and scalable backend design.",
+        "required_skills": [
+            {"name": "Data Structures & Algorithms", "category": "Core CS", "proficiency": "advanced"},
+            {"name": "OOP", "category": "Core CS", "proficiency": "advanced"},
+            {"name": "System Design", "category": "System Design", "proficiency": "intermediate"},
+            {"name": "Java", "category": "Programming", "proficiency": "intermediate"},
+        ],
+        "hiring_rounds": ["Machine Coding Round", "Problem Solving & DSA", "System Design", "Hiring Manager"],
+    },
+    {
+        "slug": "salesforce",
+        "name": "Salesforce",
+        "tier": "Tier 1",
+        "industry": "Enterprise CRM & Cloud",
+        "location": "Hyderabad / Bangalore",
+        "ctc_range": "25 - 42 LPA",
+        "description": "World's #1 CRM cloud platform evaluating core CS, multi-tenant database design, and full-stack engineering.",
+        "required_skills": [
+            {"name": "Data Structures & Algorithms", "category": "Core CS", "proficiency": "intermediate"},
+            {"name": "Java", "category": "Programming", "proficiency": "intermediate"},
+            {"name": "DBMS", "category": "Database", "proficiency": "intermediate"},
+            {"name": "REST API", "category": "Backend", "proficiency": "intermediate"},
+        ],
+        "hiring_rounds": ["HackerRank OA", "Technical Round 1", "System & DB Design", "Values / Manager"],
+    },
+    {
+        "slug": "zoho",
+        "name": "Zoho",
+        "tier": "Product",
+        "industry": "SaaS & Business Suite",
+        "location": "Chennai / Tenkasi",
+        "ctc_range": "8 - 14 LPA",
+        "description": "Bootstrapped global SaaS powerhouse famous for C/Java/Python fundamentals and multi-round hands-on coding.",
+        "required_skills": [
+            {"name": "Data Structures & Algorithms", "category": "Core CS", "proficiency": "intermediate"},
+            {"name": "Java", "category": "Programming", "proficiency": "intermediate"},
+            {"name": "OOP", "category": "Core CS", "proficiency": "intermediate"},
+            {"name": "SQL", "category": "Database", "proficiency": "intermediate"},
+        ],
+        "hiring_rounds": ["Aptitude + C/Java Output", "Basic Programming", "Advanced Application Design", "HR"],
+    },
+    {
+        "slug": "infosys-sp",
+        "name": "Infosys Specialist Programmer",
+        "tier": "Service",
+        "industry": "IT Consulting",
+        "location": "Pan-India",
+        "ctc_range": "9.5 - 12 LPA",
+        "description": "High-impact engineering track at Infosys for competitive coders and full-stack cloud specialists.",
+        "required_skills": [
+            {"name": "Data Structures & Algorithms", "category": "Core CS", "proficiency": "intermediate"},
+            {"name": "Python", "category": "Programming", "proficiency": "intermediate"},
+            {"name": "SQL", "category": "Database", "proficiency": "intermediate"},
+            {"name": "REST API", "category": "Backend", "proficiency": "beginner"},
+        ],
+        "hiring_rounds": ["HackWithInfy / SP Coding Test", "Technical Deep Dive", "HR"],
+    },
 ]
 
 
@@ -112,9 +208,13 @@ class CompanyService:
         db = get_database()
         if db is None:
             return
-        count = await db.companies.count_documents({})
-        if count == 0:
-            await db.companies.insert_many([dict(c) for c in DEFAULT_COMPANIES])
+        existing_slugs = {
+            doc.get("slug")
+            async for doc in db.companies.find({}, {"slug": 1})
+        }
+        missing = [dict(c) for c in DEFAULT_COMPANIES if c["slug"] not in existing_slugs]
+        if missing:
+            await db.companies.insert_many(missing)
 
     def _compute_match(self, company: Dict[str, Any], student_skills: List[str]) -> int:
         req = company.get("required_skills", [])

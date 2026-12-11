@@ -7,6 +7,7 @@ import { ReadinessScoreCard } from '../../components/dashboard/ReadinessScoreCar
 import { QuickActionsGrid } from '../../components/dashboard/QuickActionsGrid';
 import { SkillDistributionChart } from '../../components/dashboard/SkillDistributionChart';
 import { RecentActivityFeed } from '../../components/dashboard/RecentActivityFeed';
+import { OnboardingBanner } from '../../components/dashboard/OnboardingBanner';
 import { dashboardService } from '../../services/dashboardService';
 import { 
   UserCheck, 
@@ -28,6 +29,9 @@ export const DashboardPage = () => {
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(
+    () => localStorage.getItem('cp_onboarding_done') === 'true'
+  );
 
   const fetchDashboardData = async (showLoading = true) => {
     if (showLoading) setIsLoading(true);
@@ -126,6 +130,20 @@ export const DashboardPage = () => {
           </Button>
         </div>
       </div>
+
+      {!onboardingDismissed && completionPct < 75 && (
+        <OnboardingBanner
+          initialCompanies={companies}
+          onComplete={() => {
+            setOnboardingDismissed(true);
+            fetchDashboardData(false);
+          }}
+          onDismiss={() => {
+            localStorage.setItem('cp_onboarding_done', 'true');
+            setOnboardingDismissed(true);
+          }}
+        />
+      )}
 
       {/* 4 Summary Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

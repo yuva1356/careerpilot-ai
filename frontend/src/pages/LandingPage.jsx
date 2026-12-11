@@ -1,51 +1,42 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  Compass, 
-  Sparkles, 
-  ArrowRight, 
-  Activity, 
-  Database, 
-  Server, 
-  CheckCircle2, 
-  AlertCircle, 
-  RefreshCw,
+import {
+  Sparkles,
+  ArrowRight,
+  CheckCircle2,
   Building2,
   TrendingUp,
   Award,
   BookOpen,
   FileText,
-  Bot
+  Bot,
+  Target,
+  Rocket,
 } from 'lucide-react';
 import { Button } from '../components/common/Button';
 import { Card } from '../components/common/Card';
-import api from '../services/api';
 
 export const LandingPage = () => {
-  const [healthData, setHealthData] = useState(null);
-  const [loadingHealth, setLoadingHealth] = useState(true);
-  const [healthError, setHealthError] = useState(null);
-  const [pingLatency, setPingLatency] = useState(null);
-
-  const fetchHealth = async () => {
-    setLoadingHealth(true);
-    setHealthError(null);
-    const start = performance.now();
-    try {
-      const res = await api.get('/health');
-      const latency = Math.round(performance.now() - start);
-      setHealthData(res.data);
-      setPingLatency(latency);
-    } catch (err) {
-      setHealthError(err.message || 'Unable to connect to backend server');
-    } finally {
-      setLoadingHealth(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchHealth();
-  }, []);
+  const workflowSteps = [
+    {
+      step: '01',
+      title: 'Pinpoint Your Gaps',
+      icon: Target,
+      desc: 'Select your target companies and roles to compute exact skill gaps against real hiring benchmarks.',
+    },
+    {
+      step: '02',
+      title: 'Verify & Level Up',
+      icon: CheckCircle2,
+      desc: 'Follow a structured topic roadmap and pass skill diagnostics to turn self-reported skills into verified proof.',
+    },
+    {
+      step: '03',
+      title: 'Apply With Confidence',
+      icon: Rocket,
+      desc: 'Rewrite resume bullets for ATS impact and rehearse company-specific interviews with your AI Career Coach.',
+    },
+  ];
 
   const coreModules = [
     { title: 'Company Explorer', icon: Building2, desc: 'Analyze tech stacks, hiring criteria, and skill benchmarks across top target companies.' },
@@ -65,7 +56,7 @@ export const LandingPage = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-14 text-center">
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-teal-500/10 dark:bg-teal-950/40 border border-teal-500/20 text-teal-700 dark:text-teal-400 text-xs font-semibold uppercase tracking-wider mb-6 animate-fade-in">
           <Sparkles className="w-3.5 h-3.5 text-teal-500" />
-          Production-Quality Placement Readiness Platform
+          AI-Powered Career &amp; Placement Co-Pilot
         </div>
 
         <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white max-w-4xl mx-auto leading-tight sm:leading-none">
@@ -90,108 +81,43 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      {/* Live System Diagnostics (Foundation Verification) */}
+      {/* 3-Step Placement Workflow Showcase */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mb-16">
         <Card className="bg-slate-900 text-white border-slate-800 shadow-2xl relative overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-4 mb-5">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center">
-                <Activity className="w-4 h-4" />
+                <Sparkles className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold tracking-wide text-white">Foundation Diagnostics</h3>
-                <p className="text-xs text-slate-400">Live heartbeat of CareerPilot AI Full-Stack Core</p>
+                <h3 className="text-sm font-semibold tracking-wide text-white">Your 3-Step Placement Loop</h3>
+                <p className="text-xs text-slate-400">Built for students &amp; job seekers targeting top tech roles</p>
               </div>
             </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={fetchHealth}
-                isLoading={loadingHealth}
-                className="text-slate-300 hover:text-white hover:bg-slate-800"
-                leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-              >
-                Refresh Check
+            <Link to="/register">
+              <Button variant="ghost" size="sm" className="text-teal-300 hover:text-white hover:bg-slate-800" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+                Start Free
               </Button>
-            </div>
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {/* Backend API Status */}
-            <div className="p-3.5 rounded-lg bg-slate-950/60 border border-slate-800/80 flex items-start gap-3">
-              <div className="p-2 rounded-md bg-slate-800 text-teal-400">
-                <Server className="w-4 h-4" />
-              </div>
-              <div className="space-y-0.5">
-                <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">FastAPI Engine</p>
-                <div className="flex items-center gap-1.5">
-                  {loadingHealth ? (
-                    <span className="text-xs text-slate-400">Checking...</span>
-                  ) : healthData ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="text-xs font-semibold text-emerald-400">Online ({pingLatency}ms)</span>
-                    </>
-                  ) : (
-                    <>
-                      <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
-                      <span className="text-xs font-semibold text-rose-400">Unreachable</span>
-                    </>
-                  )}
+            {workflowSteps.map((item) => {
+              const StepIcon = item.icon;
+              return (
+                <div key={item.step} className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="p-2 rounded-lg bg-teal-500/10 text-teal-400">
+                      <StepIcon className="w-4 h-4" />
+                    </div>
+                    <span className="text-xs font-mono font-bold text-slate-500">{item.step}</span>
+                  </div>
+                  <h4 className="text-sm font-semibold text-white">{item.title}</h4>
+                  <p className="text-xs text-slate-400 leading-relaxed">{item.desc}</p>
                 </div>
-                <p className="text-[10px] text-slate-500 font-mono">Port 8000 • /api/v1/health</p>
-              </div>
-            </div>
-
-            {/* MongoDB Connection Status */}
-            <div className="p-3.5 rounded-lg bg-slate-950/60 border border-slate-800/80 flex items-start gap-3">
-              <div className="p-2 rounded-md bg-slate-800 text-teal-400">
-                <Database className="w-4 h-4" />
-              </div>
-              <div className="space-y-0.5">
-                <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">MongoDB Motor</p>
-                <div className="flex items-center gap-1.5">
-                  {loadingHealth ? (
-                    <span className="text-xs text-slate-400">Pinging...</span>
-                  ) : healthData?.database?.status === 'connected' ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="text-xs font-semibold text-emerald-400">Connected ({healthData.database.name})</span>
-                    </>
-                  ) : (
-                    <>
-                      <AlertCircle className="w-3.5 h-3.5 text-amber-400" />
-                      <span className="text-xs font-semibold text-amber-400">Standby (Local/Atlas)</span>
-                    </>
-                  )}
-                </div>
-                <p className="text-[10px] text-slate-500 font-mono">Async Motor Driver</p>
-              </div>
-            </div>
-
-            {/* UI Client Shell */}
-            <div className="p-3.5 rounded-lg bg-slate-950/60 border border-slate-800/80 flex items-start gap-3">
-              <div className="p-2 rounded-md bg-slate-800 text-teal-400">
-                <Compass className="w-4 h-4" />
-              </div>
-              <div className="space-y-0.5">
-                <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">React Client</p>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-xs font-semibold text-emerald-400">Vite 5 + React 18</span>
-                </div>
-                <p className="text-[10px] text-slate-500 font-mono">Tailwind CSS + Dark Mode</p>
-              </div>
-            </div>
+              );
+            })}
           </div>
-
-          {healthError && (
-            <div className="mt-4 p-3 rounded-lg bg-rose-950/40 border border-rose-900/60 text-xs text-rose-300 flex items-center justify-between">
-              <span>{healthError} (Make sure the backend is running at http://localhost:8000)</span>
-            </div>
-          )}
         </Card>
       </section>
 
