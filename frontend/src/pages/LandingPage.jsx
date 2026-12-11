@@ -15,8 +15,10 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/common/Button';
 import { Card } from '../components/common/Card';
+import { useAuth } from '../context/AuthContext';
 
 export const LandingPage = () => {
+  const { isAuthenticated } = useAuth();
   const workflowSteps = [
     {
       step: '01',
@@ -68,9 +70,9 @@ export const LandingPage = () => {
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-          <Link to="/register">
+          <Link to={isAuthenticated ? '/dashboard' : '/register'}>
             <Button size="lg" rightIcon={<ArrowRight className="w-4 h-4" />}>
-              Get Started Free
+              {isAuthenticated ? 'Go to Dashboard' : 'Get Started Free'}
             </Button>
           </Link>
           <Link to="/companies">
@@ -94,9 +96,9 @@ export const LandingPage = () => {
                 <p className="text-xs text-slate-400">Built for students &amp; job seekers targeting top tech roles</p>
               </div>
             </div>
-            <Link to="/register">
+            <Link to={isAuthenticated ? '/dashboard' : '/register'}>
               <Button variant="ghost" size="sm" className="text-teal-300 hover:text-white hover:bg-slate-800" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
-                Start Free
+                {isAuthenticated ? 'Open Dashboard' : 'Start Free'}
               </Button>
             </Link>
           </div>
